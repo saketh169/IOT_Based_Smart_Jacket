@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart IOTA Jacket - Health Monitor</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1>Smart IOTA Jacket</h1>
+        <p class="subtitle">Real-Time Health Monitoring System</p>
+
+        <!-- Blynk Sensors -->
+        <div class="sensors">
+            <div class="section-title">Blynk Sensors (Body)</div>
+            <div class="sensor-line">
+                <span class="label">Blynk V0 (body_temp):</span>
+                <span class="value" id="blynk-v0">--</span>
+            </div>
+            <div class="sensor-line">
+                <span class="label">Blynk V1 (hr):</span>
+                <span class="value" id="blynk-v1">--</span>
+            </div>
+            <div class="sensor-line">
+                <span class="label">Blynk V2 (spo2):</span>
+                <span class="value" id="blynk-v2">--</span>
+            </div>
+            <div class="sensor-line">
+                <span class="label">Blynk V11 (fever):</span>
+                <span class="value" id="blynk-v11">--</span>
+            </div>
+            <div class="sensor-line">
+                <span class="label">Blynk V14 (position):</span>
+                <span class="value" id="blynk-v14">--</span>
+            </div>
+        </div>
+
+        <!-- Arduino Sensors -->
+        <div class="sensors">
+            <div class="section-title">Arduino Sensors (Environment)</div>
+            <div class="sensor-line">
+                <span class="label">Arduino env_temp:</span>
+                <span class="value" id="arduino-temp">--</span>
+            </div>
+            <div class="sensor-line">
+                <span class="label">Arduino humidity:</span>
+                <span class="value" id="arduino-humidity">--</span>
+            </div>
+            <div class="sensor-line">
+                <span class="label">Arduino aqi:</span>
+                <span class="value" id="arduino-aqi">--</span>
+            </div>
+        </div>
+
+        <!-- ML Predictions -->
+        <div class="predictions">
+            <div class="section-title">ML Prediction</div>
+            <div class="prediction-line">
+                <span class="label">Status:</span>
+                <span class="value" id="prediction-status">--</span>
+            </div>
+            <div class="prediction-line">
+                <span class="label">Confidence:</span>
+                <span class="value" id="prediction-confidence">--</span>
+            </div>
+            <div class="prediction-line">
+                <span class="label">Risk Level:</span>
+                <span class="value" id="prediction-risk">--</span>
+            </div>
+            <div class="prediction-line">
+                <span class="label">Environmental Concerns:</span>
+                <span class="value" id="prediction-concerns">--</span>
+            </div>
+        </div>
+
+        <p class="timestamp">Last updated: <span id="timestamp">--:--:--</span></p>
+        <p class="footer">Arduino ESP32 + Blynk IoT Cloud | ML Health Prediction | Real-time Monitoring</p>
+    </div>
+
+    <script>
+        function updateDashboard() {
+            fetch('http://localhost:5000/api/data')
+                .then(response => response.json())
+                .then(data => {
+                    // Update Blynk sensors
+                    document.getElementById('blynk-v0').textContent = data.blynk.body_temp || '--';
+                    document.getElementById('blynk-v1').textContent = data.blynk.hr || '--';
+                    document.getElementById('blynk-v2').textContent = data.blynk.spo2 || '--';
+                    document.getElementById('blynk-v11').textContent = data.blynk.fever || '--';
+                    document.getElementById('blynk-v14').textContent = data.blynk.position || '--';
+
+                    // Update Arduino sensors
+                    document.getElementById('arduino-temp').textContent = 
+                        data.arduino.env_temp ? data.arduino.env_temp + '°C' : '--';
+                    document.getElementById('arduino-humidity').textContent = 
+                        data.arduino.humidity ? data.arduino.humidity + '%' : '--';
+                    document.getElementById('arduino-aqi').textContent = 
+                        data.arduino.aqi ? data.arduino.aqi : '--';
+
+                    // Update predictions
+                    const statusElement = document.getElementById('prediction-status');
+                    statusElement.textContent = data.prediction.status || '--';
+                    statusElement.className = data.prediction.status === 'Healthy' ? 'healthy' : 'unhealthy';
+
+                    const confElement = document.getElementById('prediction-confidence');
+                    const confidence = Math.min(data.prediction.confidence, 100);
+                    confElement.textContent = confidence.toFixed(2) + '%';
+
+                    const riskElement = document.getElementById('prediction-risk');
+                    riskElement.textContent = data.prediction.risk_level || '--';
+                    riskElement.className = data.prediction.risk_level === 'HIGH' ? 'high' : 
+                                          data.prediction.risk_level === 'MEDIUM' ? 'medium' : 'low';
+
+                    const concernsElement = document.getElementById('prediction-concerns');
+                    if (data.prediction.external_issues && data.prediction.external_issues.length > 0) {
+                        concernsElement.textContent = data.prediction.external_issues.join(', ');
+                    } else {
+                        concernsElement.textContent = 'None';
+                    }
+
+                    // Update timestamp
+                    const now = new Date().toLocaleTimeString();
+                    document.getElementById('timestamp').textContent = now;
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        // Update every 500ms
+        setInterval(updateDashboard, 500);
+        updateDashboard();
+    </script>
+</body>
+</html>
